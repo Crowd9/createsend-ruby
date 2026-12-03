@@ -1,10 +1,11 @@
 require 'simplecov'
 require 'coveralls'
 
-SimpleCov.formatter = SimpleCov::Formatter::MultiFormatter.new([
-  SimpleCov::Formatter::HTMLFormatter,
-  Coveralls::SimpleCov::Formatter
-])
+# Coveralls uploads coverage and source whenever ENV['CI'] is set, so only
+# enable it when a repo token has been configured for this repository.
+formatters = [SimpleCov::Formatter::HTMLFormatter]
+formatters << Coveralls::SimpleCov::Formatter if ENV['COVERALLS_REPO_TOKEN']
+SimpleCov.formatter = SimpleCov::Formatter::MultiFormatter.new(formatters)
 SimpleCov.start
 
 require 'test/unit'
@@ -13,6 +14,13 @@ require 'pathname'
 require 'shoulda/context'
 require 'matchy'
 require 'fakeweb'
+
+# fakeweb 1.3.0, its last release, calls File.exists?, which Ruby 3.2 removed.
+unless File.respond_to?(:exists?)
+  class << File
+    alias_method :exists?, :exist?
+  end
+end
 
 $LOAD_PATH.unshift(File.join(File.dirname(__FILE__), '..', 'lib'))
 $LOAD_PATH.unshift(File.dirname(__FILE__))
